@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BrainBlitz Quiz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+*{
+  box-sizing: border-box;
+}
+body{
+  margin:0;
+  font-family:Poppins,Arial,sans-serif;
+  background:linear-gradient(180deg,#062b6f,#0b66ff);
+  color:#fff;
+}
+.page{
+  display:none;
+  min-height:100vh;
+  justify-content:center;
+  align-items:center;
+}
+.page.active{display:flex;}
+.card{
+  width:90%;
+  max-width:520px;
+  padding:30px;
+  border-radius:26px;
+  background:linear-gradient(180deg,#1e4fbf,#1b63ff);
+  box-shadow:0 15px 40px rgba(0,0,0,.4);
+  text-align:center;
+}
+input{
+  width:100%;
+  height:56px;
+  padding:0 22px;
+  border-radius:28px;
+  border:none;
+  outline:none;
+  font-size:17px;
+  margin:18px 0;
+  background:#fff;
+}
+button{
+  width:100%;
+  height:56px;
+  margin-top:14px;
+  border:none;
+  border-radius:28px;
+  background:#2e7dff;
+  color:#fff;
+  font-size:17px;
+  font-weight:700;
+  cursor:pointer;
+}
+.option{
+  background:#2e7dff;
+}
+.option:hover{
+  background:#1c5fe0;
+}
+.leaderline{
+  display:flex;
+  justify-content:space-between;
+  padding:12px 16px;
+  margin-top:10px;
+  background:rgba(255,255,255,.15);
+  border-radius:14px;
+}
+
+/* TIMER */
+.timer-wrap{display:flex;justify-content:center;margin-bottom:15px;}
+.timer-box{
+  position:relative;
+  width:70px;
+  height:70px;
+}
+svg{
+  width:70px;
+  height:70px;
+  transform:rotate(-90deg);
+}
+circle{
+  fill:none;
+  stroke-width:6;
+  stroke-linecap:round;
+}
+.bg{stroke:rgba(255,255,255,.3);}
+.progress{
+  stroke:#fff;
+  transition:stroke-dashoffset 1s linear;
+}
+.timer-text{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+}
+</style>
+</head>
+
+<body>
+
+<!-- START -->
+<div class="page active" id="start">
+  <div class="card">
+    <h1>BrainBlitz</h1>
+    <img src="BRAIN-Photoroom (1).png" class="logo" style="width: 220px; height: 110px;">
+    <input id="playerName" placeholder="Enter your name">
+    <button onclick="startQuiz()">START QUIZ</button>
+    <button onclick="showLeaderboard()">🏆 Leaderboard</button>
+  </div>
+</div>
+
+<!-- COUNTDOWN -->
+<div class="page" id="countdown">
+  <div class="card">
+    <h2 id="roundText"></h2>
+    <h1 id="countNum">3</h1>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="page" id="quiz">
+  <div class="card">
+
+    <div class="timer-wrap">
+      <div class="timer-box">
+        <svg>
+          <circle class="bg" cx="35" cy="35" r="30"></circle>
+          <circle class="progress" cx="35" cy="35" r="30"></circle>
+        </svg>
+        <div class="timer-text" id="timeText">10</div>
+      </div>
+    </div>
+
+    <h3 id="qIndex"></h3>
+    <h2 id="question"></h2>
+
+    <button class="option" onclick="answer(0)" id="o1"></button>
+    <button class="option" onclick="answer(1)" id="o2"></button>
+    <button class="option" onclick="answer(2)" id="o3"></button>
+    <button class="option" onclick="answer(3)" id="o4"></button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="page" id="result">
+  <div class="card">
+    <h2>🎉 Quiz Completed</h2>
+    <h3 id="scoreText"></h3>
+    <button onclick="showLeaderboard()">🏆 Leaderboard</button>
+    <button onclick="location.reload()">🔄 Play Again</button>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="page" id="leaderboard">
+  <div class="card">
+    <h2>🏆 Leaderboard</h2>
+    <div id="leaderboardList"></div>
+    <button onclick="show('start')">⬅ Back</button>
+  </div>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const SHEET_URL="https://script.google.com/macros/s/AKfycbxprh-cSJsKEt86x2vbYNZYud1JEu-dmUWZ99sqgYUFaF1pvNcM_UHL_CeA0Ndj7BJw/exec";const QUESTION_TIME = 10;
+const QUESTIONS_PER_ROUND = 10;
+
+/* ================= QUESTIONS ================= */
+/* (Your existing EASY, MEDIUM, HARD arrays stay SAME – no change needed) */
+const EASY_QUESTIONS = [
+{q:"What does CPU stand for?",o:["Central Processing Unit","Computer Power Unit","Control Program Unit","Central Program Utility"],a:0},
+{q:"Which part is called the brain of the computer?",o:["RAM","CPU","Hard Disk","Motherboard"],a:1},
+{q:"Which device is used to input text?",o:["Monitor","Keyboard","Speaker","Printer"],a:1},
+{q:"Which is an output device?",o:["Mouse","Scanner","Monitor","Keyboard"],a:2},
+{q:"What type of memory is RAM?",o:["Permanent","Volatile","Secondary","Optical"],a:1},
+{q:"Which stores data permanently?",o:["RAM","Cache","Hard Disk","Register"],a:2},
+{q:"What does OS stand for?",o:["Operating System","Open Software","Optical System","Order System"],a:0},
+{q:"Which is system software?",o:["Windows","MS Word","Chrome","Paint"],a:0},
+{q:"What does USB stand for?",o:["Universal Serial Bus","Unified System Board","Universal Software Bus","User Serial Board"],a:0},
+{q:"Which device prints documents?",o:["Scanner","Monitor","Printer","Speaker"],a:2},
+{q:"Which is not hardware?",o:["Mouse","Keyboard","CPU","Windows"],a:3},
+{q:"Which is used to move the pointer?",o:["Keyboard","Mouse","Scanner","Printer"],a:1},
+{q:"Binary number system uses?",o:["0–9","0–7","0 & 1","1–9"],a:2},
+{q:"Which is an example of storage device?",o:["RAM","ROM","Hard Disk","CPU"],a:2},
+{q:"Which key deletes characters?",o:["Shift","Enter","Backspace","Tab"],a:2},
+{q:"Which device shows visual output?",o:["Printer","Monitor","Speaker","Scanner"],a:1},
+{q:"What is a laptop?",o:["Portable computer","Supercomputer","Server","Mainframe"],a:0},
+{q:"Which software is a browser?",o:["Windows","Linux","Chrome","Android"],a:2},
+{q:"Which memory is fastest?",o:["RAM","Cache","Hard Disk","ROM"],a:1},
+{q:"Which part connects all components?",o:["CPU","RAM","Motherboard","Hard Disk"],a:2},
+{q:"Which device records sound?",o:["Speaker","Microphone","Monitor","Printer"],a:1},
+{q:"What does HDD stand for?",o:["High Data Disk","Hard Disk Drive","Heavy Data Device","Hard Drive Data"],a:1},
+{q:"Which is not an input device?",o:["Mouse","Keyboard","Printer","Scanner"],a:2},
+{q:"Which software is used for typing documents?",o:["Paint","Excel","Word","Chrome"],a:2},
+{q:"Which is an example of operating system?",o:["Linux","Google","Intel","HTML"],a:0},
+{q:"Which memory is temporary?",o:["ROM","Hard Disk","RAM","DVD"],a:2},
+{q:"Which device outputs sound?",o:["Scanner","Speaker","Mouse","Keyboard"],a:1},
+{q:"What does GUI stand for?",o:["Graphical User Interface","General Utility Interface","Graphic Unified Internet","Global User Input"],a:0},
+{q:"Which unit performs calculations?",o:["CU","ALU","RAM","ROM"],a:1},
+{q:"Which device is used for video calls?",o:["Printer","Webcam","Scanner","Speaker"],a:1}
+];
+
+/* ---- MEDIUM (30) ---- */
+const MEDIUM_QUESTIONS = [
+{q:"Which language is used for system programming?",o:["Python","C","HTML","CSS"],a:1},
+{q:"Which symbol is used to end a statement in C?",o:[".",";"," :",","],a:1},
+{q:"Which language is object-oriented?",o:["C","Java","Assembly","HTML"],a:1},
+{q:"What is a variable?",o:["Constant value","Storage location","Function","Loop"],a:1},
+{q:"Which keyword is used to define a function in C?",o:["func","define","void","function"],a:2},
+{q:"Which language is platform independent?",o:["C","Java","Assembly","C++"],a:1},
+{q:"Which is not a programming language?",o:["Python","Java","HTML","Windows"],a:3},
+{q:"Which data type stores true or false?",o:["int","float","boolean","char"],a:2},
+{q:"What is a loop?",o:["Condition","Repetition","Decision","Error"],a:1},
+{q:"Which loop executes at least once?",o:["for","while","do-while","foreach"],a:2},
+{q:"Which operator is used for comparison?",o:["=","==","+=","!="],a:1},
+{q:"Which symbol is used for comments in C?",o:["//","#","<!--","**"],a:0},
+{q:"What is an array?",o:["Single variable","Collection of elements","Function","Operator"],a:1},
+{q:"Which language is used for web backend?",o:["HTML","CSS","Java","Photoshop"],a:2},
+{q:"Which keyword stops a loop?",o:["exit","break","stop","end"],a:1},
+{q:"Which is a high-level language?",o:["Machine code","Assembly","Python","Binary"],a:2},
+{q:"What is syntax?",o:["Logic","Rules of language","Variable","Compiler"],a:1},
+{q:"Which tool translates code to machine language?",o:["Editor","Compiler","Debugger","Browser"],a:1},
+{q:"Which language uses JVM?",o:["C","Java","Python","PHP"],a:1},
+{q:"Which is a conditional statement?",o:["for","while","if","loop"],a:2},
+{q:"Which is not a loop?",o:["for","if","while","do-while"],a:1},
+{q:"Which symbol means logical AND?",o:["&&","||","!","=="],a:0},
+{q:"What is a function?",o:["Variable","Block of code","Array","Loop"],a:1},
+{q:"Which language is mainly used for Android?",o:["Swift","Java","Python","C"],a:1},
+{q:"Which keyword defines constant in C?",o:["const","static","final","define"],a:0},
+{q:"Which programming language is interpreted?",o:["C","C++","Python","Assembly"],a:2},
+{q:"Which data type stores characters?",o:["int","char","float","double"],a:1},
+{q:"Which operator increments value by 1?",o:["++","--","+","+="],a:0},
+{q:"Which is used for error checking?",o:["Compiler","Debugger","Editor","OS"],a:1},
+{q:"Which language is case-sensitive?",o:["C","HTML","Both","None"],a:2}
+];
+
+/* ---- HARD (30) ---- */
+const HARD_QUESTIONS = [
+{q:"Which keyword is used to define a function in Python?",o:["func","define","def","function"],a:2},
+{q:"Which data type is immutable?",o:["List","Dictionary","Set","Tuple"],a:3},
+{q:"What does len() do?",o:["Adds values","Counts elements","Deletes items","Sorts data"],a:1},
+{q:"Which symbol is used for comments?",o:["//","#","/*","<!--"],a:1},
+{q:"Which keyword is used for loop?",o:["repeat","for","loop","iterate"],a:1},
+{q:"What is the output of print(type(5))?",o:["int","number","integer","class"],a:0},
+{q:"Which collection allows duplicates?",o:["Set","Tuple","Dictionary","List"],a:3},
+{q:"Which operator is exponent?",o:["^","**","//","%"],a:1},
+{q:"Which keyword handles exceptions?",o:["catch","error","try","handle"],a:2},
+{q:"Which is used to import modules?",o:["include","import","require","using"],a:1},
+{q:"Which is correct file extension?",o:[".pt",".py",".python",".p"],a:1},
+{q:"Which function outputs text?",o:["echo","write","print","display"],a:2},
+{q:"What does append() do?",o:["Remove item","Add item","Sort list","Reverse list"],a:1},
+{q:"Which keyword creates class?",o:["object","def","class","struct"],a:2},
+{q:"Which loop is best for sequences?",o:["while","do","for","repeat"],a:2},
+{q:"What does input() do?",o:["Output","Input","Loop","Condition"],a:1},
+{q:"Which is mutable?",o:["Tuple","String","List","Integer"],a:2},
+{q:"Which symbol means floor division?",o:["/","//","%","**"],a:1},
+{q:"Which function converts to int?",o:["float()","str()","int()","bool()"],a:2},
+{q:"What does break do?",o:["Skips iteration","Ends loop","Repeats loop","Pauses program"],a:1},
+{q:"Which keyword checks condition?",o:["check","if","when","case"],a:1},
+{q:"Which function sorts a list?",o:["sort()","order()","arrange()","set()"],a:0},
+{q:"Which error occurs dividing by zero?",o:["SyntaxError","ValueError","ZeroDivisionError","TypeError"],a:2},
+{q:"Which function returns length?",o:["count()","size()","len()","total()"],a:2},
+{q:"Which data type stores key-value pairs?",o:["List","Tuple","Dictionary","Set"],a:2},
+{q:"Which keyword exits program?",o:["exit","stop","quit","return"],a:2},
+{q:"Which function removes last item?",o:["pop()","remove()","delete()","cut()"],a:0},
+{q:"Which is boolean value?",o:["Yes","No","True","1"],a:2},
+{q:"Which method converts to lowercase?",o:["lower()","small()","down()","case()"],a:0},
+{q:"Which block always executes?",o:["try","except","finally","catch"],a:2}
+];
+
+const rounds=[EASY_QUESTIONS,MEDIUM_QUESTIONS,HARD_QUESTIONS];
+
+/* ================= GAME STATE ================= */
+let name="",round=0,index=0,score=0;
+let selectedRounds=[];
+let timer,timeLeft=QUESTION_TIME;
+let saved=false;
+
+const circle=document.querySelector(".progress");
+const radius=30;
+const circumference=2*Math.PI*radius;
+circle.style.strokeDasharray=circumference;
+
+/* ================= UTILITIES ================= */
+function shuffle(arr){
+  return [...arr].sort(()=>Math.random()-0.5);
+}
+
+function prepareRounds(){
+  selectedRounds = rounds.map(r =>
+    shuffle(r).slice(0,QUESTIONS_PER_ROUND).map(q=>{
+      const options = shuffle(q.o.map((t,i)=>({t,i})));
+      return {
+        q:q.q,
+        o:options.map(x=>x.t),
+        a:options.findIndex(x=>x.i===q.a)
+      };
+    })
+  );
+}
+
+function show(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+/* ================= GAME FLOW ================= */
+function startQuiz(){
+  name=playerName.value.trim();
+  if(!name) return alert("Enter your name");
+  score=0;round=0;
+  prepareRounds();
+  startRound();
+}
+
+function startRound(){
+  index=0;
+  roundText.innerText=["Easy","Medium","Hard"][round]+" Round";
+  show("countdown");
+  let c=3; countNum.innerText=c;
+  const cd=setInterval(()=>{
+    c--; countNum.innerText=c;
+    if(c===0){
+      clearInterval(cd);
+      show("quiz");
+      loadQuestion();
+    }
+  },800);
+}
+
+function loadQuestion(){
+  const q=selectedRounds[round][index];
+  qIndex.innerText=`Q ${index+1} / ${QUESTIONS_PER_ROUND}`;
+  question.innerText=q.q;
+  [o1,o2,o3,o4].forEach((b,i)=>b.innerText=q.o[i]);
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(timer);
+  timeLeft=QUESTION_TIME;
+  updateCircle();
+  timer=setInterval(()=>{
+    timeLeft--;
+    updateCircle();
+    if(timeLeft<=0){
+      clearInterval(timer);
+      nextQuestion();
+    }
+  },1000);
+}
+
+function updateCircle(){
+  timeText.innerText=timeLeft;
+  circle.style.strokeDashoffset=circumference-(timeLeft/QUESTION_TIME)*circumference;
+}
+
+function answer(i){
+  clearInterval(timer);
+  if(i===selectedRounds[round][index].a) score+=100;
+  nextQuestion();
+}
+
+function nextQuestion(){
+  index++;
+  if(index<QUESTIONS_PER_ROUND) loadQuestion();
+  else if(round<2){round++;startRound();}
+  else finish();
+}
+
+function finish(){
+  scoreText.innerText=`${name}, Score: ${score}`;
+  saveScore();
+  show("result");
+}
+
+/* ================= LEADERBOARD ================= */
+function saveScore(){
+  if(saved) return;
+  saved=true;
+  fetch(SHEET_URL,{
+    method:"POST",
+    body:JSON.stringify({name,score})
+  });
+}
+
+function showLeaderboard(){
+  show("leaderboard");
+  fetch(SHEET_URL+"?t="+Date.now())
+  .then(r=>r.json())
+  .then(d=>{
+    leaderboardList.innerHTML=d.map((p,i)=>`
+      <div class="leaderline">
+        <b>#${i+1}</b>
+        <span>${p.name}</span>
+        <span>${p.score}</span>
+      </div>`).join("");
+  });
+}
+</script>
+
+</body>
+</html>
